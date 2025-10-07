@@ -1,0 +1,12 @@
+from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
+from . import views
+
+app_name = 'estetica'
+
+urlpatterns = [
+    path('api/registrar/', views.registrar_usuario_api, name='registrar_usuario_api'),
+    path('api/login/', views.login_usuario_api, name='login_usuario_api'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/registrar_dueno/', views.registrar_dueno_api, name='registrar_dueno'),
+]
