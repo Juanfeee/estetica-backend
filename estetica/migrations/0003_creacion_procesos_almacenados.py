@@ -139,5 +139,77 @@ class Migration(migrations.Migration):
             $$;
             """,
             reverse_sql="DROP FUNCTION IF EXISTS registrar_dueno;"
-        )
+        ),
+    
+        # Procedimiento para crear una estetica
+        migrations.RunSQL(
+            """
+            CREATE OR REPLACE FUNCTION crear_estetica(
+                p_nombre VARCHAR(100),
+                p_descripcion TEXT,
+                p_id_dueno INTEGER,
+                p_direccion TEXT,
+                p_latitud DECIMAL(10, 8),
+                p_longitud DECIMAL(11, 8),
+                p_ciudad VARCHAR(100),
+                p_municipio VARCHAR(100),
+                p_departamento VARCHAR(100),
+                p_barrio VARCHAR(100),
+                p_telefono VARCHAR(15),
+                p_email VARCHAR(100),
+                p_horario_atencion TEXT
+            )
+            RETURNS INTEGER
+            LANGUAGE plpgsql
+            AS $$
+            DECLARE
+                v_id_ubicacion INTEGER;
+                v_id_estetica INTEGER;
+            BEGIN
+                -- 1. Validar que el dueño existe
+                IF NOT EXISTS (SELECT 1 FROM duenos WHERE id_dueno = p_id_dueno) THEN
+                    RAISE EXCEPTION 'El dueño con id % no existe', p_id_dueno;
+                END IF;
+
+                -- 2. Validar email único (si se proporciona)
+                IF p_email IS NOT NULL AND EXISTS (SELECT 1 FROM esteticas WHERE email = p_email AND activa = TRUE) THEN
+                    RAISE EXCEPTION 'El email % ya está registrado para otra estética', p_email;
+                END IF;
+
+                -- 3. Insertar ubicación
+                INSERT INTO ubicaciones (
+                    direccion, latitud, longitud, ciudad, 
+                    municipio, departamento, barrio
+                ) VALUES (
+                    p_direccion, p_latitud, p_longitud, p_ciudad,
+                    p_municipio, p_departamento, p_barrio
+                ) RETURNING id_ubicacion INTO v_id_ubicacion;
+
+                -- 4. Insertar estética
+                INSERT INTO esteticas (
+                    nombre, descripcion, id_dueno, id_ubicacion,
+                    telefono, email, horario_atencion
+                ) VALUES (
+                    p_nombre, p_descripcion, p_id_dueno, v_id_ubicacion,
+                    p_telefono, p_email, p_horario_atencion
+                ) RETURNING id_estetica INTO v_id_estetica;
+
+                -- 5. Retornar el ID de la estética creada
+                RETURN v_id_estetica;
+
+            EXCEPTION
+                WHEN unique_violation THEN
+                    RAISE EXCEPTION 'Error de duplicado: el email ya está registrado';
+                WHEN foreign_key_violation THEN
+                    RAISE EXCEPTION 'Error de referencia: dueño no válido';
+                WHEN check_violation THEN
+                    RAISE EXCEPTION 'Error de validación en los datos';
+                WHEN OTHERS THEN
+                    RAISE EXCEPTION 'Error al crear la estética: %', SQLERRM;
+            END;
+            $$;
+            """,
+            reverse_sql="DROP FUNCTION IF EXISTS crear_estetica;"
+        ),
+    
     ]

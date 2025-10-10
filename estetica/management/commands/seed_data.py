@@ -14,6 +14,7 @@ class Command(BaseCommand):
             self.insertar_roles()
             self.insertar_usuarios()
             self.insertar_duenos()
+            self.insertar_esteticas()
             
             self.stdout.write(
                 self.style.SUCCESS('✅ Seed completado exitosamente!')
@@ -77,3 +78,125 @@ class Command(BaseCommand):
                     self.stdout.write(f'✅ Dueño registrado para usuario {usuario_id}')
                 except Exception as e:
                     self.stdout.write(f'⚠️  Dueño ya existe para usuario {usuario_id}')
+
+    def insertar_esteticas(self):
+        esteticas_data = [
+            {
+                "nombre": "Belleza Total",
+                "descripcion": "Estética integral para toda la familia",
+                "id_dueno": 1,
+                "direccion": "Calle 123 #45-67",
+                "latitud": 4.7110,
+                "longitud": -74.0721,
+                "ciudad": "Bogotá",
+                "municipio": "Bogotá",
+                "departamento": "Cundinamarca",
+                "barrio": "Chapinero",
+                "telefono": "3101234567",
+                "email": "contacto@bellezatotal.com",
+                "horario_atencion": "Lunes a Viernes 8am - 6pm"
+            },
+            {
+                "nombre": "Glamour Studio",
+                "descripcion": "Estética especializada en cortes modernos y coloración",
+                "id_dueno": 1,
+                "direccion": "Avenida 85 #12-45",
+                "latitud": 4.6754412,
+                "longitud": -74.056043,
+                "ciudad": "Bogotá",
+                "municipio": "Bogotá D.C.",
+                "departamento": "Bogotá",
+                "barrio": "Usaquén",
+                "telefono": "3112345678",
+                "email": "info@glamourstudio.com",
+                "horario_atencion": "Martes a Domingo 9:00-19:00"
+            },
+            {
+                "nombre": "Peluquería Elite",
+                "descripcion": "Servicios de peluquería profesional para hombres y mujeres",
+                "id_dueno": 2,
+                "direccion": "Carrera 15 #88-25",
+                "latitud": 4.6832315,
+                "longitud": -74.048789,
+                "ciudad": "Bogotá",
+                "municipio": "Bogotá D.C.",
+                "departamento": "Bogotá",
+                "barrio": "Rosales",
+                "telefono": "3123456789",
+                "email": "reservas@peluqueríaelite.com",
+                "horario_atencion": "Lunes a Sábado 8:00-19:00"
+            },
+            {
+                "nombre": "Nails & Beauty",
+                "descripcion": "Especialistas en uñas, pestañas y tratamientos express",
+                "id_dueno": 2,
+                "direccion": "Centro Comercial Andino Local 234",
+                "latitud": 4.6678321,
+                "longitud": -74.055621,
+                "ciudad": "Bogotá",
+                "municipio": "Bogotá D.C.",
+                "departamento": "Bogotá",
+                "barrio": "Santa Bárbara",
+                "telefono": "3134567890",
+                "email": "nailsbeauty@gmail.com",
+                "horario_atencion": "Lunes a Domingo 10:00-20:00"
+            },
+            {
+                "nombre": "Skin Care Center",
+                "descripcion": "Clínica especializada en dermatología y tratamientos faciales",
+                "id_dueno": 1,
+                "direccion": "Calle 72 #5-67",
+                "latitud": 4.6589123,
+                "longitud": -74.061234,
+                "ciudad": "Bogotá",
+                "municipio": "Bogotá D.C.",
+                "departamento": "Bogotá",
+                "barrio": "Quinta Camacho",
+                "telefono": "3145678901",
+                "email": "skincare@clinicalinda.com",
+                "horario_atencion": "Lunes a Viernes 8:00-18:00, Sábados 8:00-13:00"
+            }
+        ]
+
+        with connection.cursor() as cursor:
+            for estetica in esteticas_data:
+                try:
+                    # Llamar al procedimiento almacenado crear_estetica
+                    cursor.callproc('crear_estetica', [
+                        estetica['nombre'],
+                        estetica['descripcion'],
+                        estetica['id_dueno'],
+                        estetica['direccion'],
+                        float(estetica['latitud']),
+                        float(estetica['longitud']),
+                        estetica['ciudad'],
+                        estetica['municipio'],
+                        estetica['departamento'],
+                        estetica['barrio'],
+                        estetica['telefono'],
+                        estetica['email'],
+                        estetica['horario_atencion']
+                    ])
+                    
+                    # Obtener el ID de la estética creada
+                    resultado = cursor.fetchone()
+                    id_estetica = resultado[0] if resultado else None
+                    
+                    self.stdout.write(
+                        self.style.SUCCESS(f"✅ Estética '{estetica['nombre']}' creada (ID: {id_estetica})")
+                    )
+                    
+                except Exception as e:
+                    error_msg = str(e)
+                    if 'ya está registrado' in error_msg.lower():
+                        self.stdout.write(
+                            self.style.WARNING(f"⏭️  Estética '{estetica['nombre']}' ya existe")
+                        )
+                    elif 'dueño con id' in error_msg.lower() and 'no existe' in error_msg.lower():
+                        self.stdout.write(
+                            self.style.ERROR(f"❌ Dueño no encontrado para estética '{estetica['nombre']}'")
+                        )
+                    else:
+                        self.stdout.write(
+                            self.style.ERROR(f"❌ Error con '{estetica['nombre']}': {error_msg}")
+                        )
