@@ -89,7 +89,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',  
         'NAME': 'estetica_db',                 
         'USER': 'postgres',                     
-        'PASSWORD': '12345678',
+        'PASSWORD': '123456789',
         'HOST': 'localhost',                   
         'PORT': '5432',                        
     }
@@ -161,3 +161,7 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': False,
     'BLACKLIST_AFTER_ROTATION': True,
 }
+
+# Para pruebas: imprime los emails en consola
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'no-reply@estetica.local'

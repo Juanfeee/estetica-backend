@@ -1,4 +1,7 @@
 from rest_framework import serializers
+from decimal import Decimal
+from datetime import datetime
+from django.utils.dateparse import parse_datetime
 
 # Serializer para validar los datos de entrada al registrar un usuario
 class UsuarioSerializer(serializers.Serializer):
@@ -20,25 +23,16 @@ class UsuarioSerializer(serializers.Serializer):
             raise serializers.ValidationError("Género debe ser M, F u O")
         return value
 
-
 # Serializer para el login 
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField()
 
-
 # Serializer para registrar un dueño   
 class RegistrarDuenoSerializer(serializers.Serializer):
     id_usuario = serializers.IntegerField(min_value=1)
     
-    
-
-
 # Serializer para crear una estética
-# serializers.py
-from rest_framework import serializers
-from decimal import Decimal
-
 class CrearEsteticaSerializer(serializers.Serializer):
     nombre = serializers.CharField(
         max_length=100, 
@@ -159,3 +153,22 @@ class CrearEsteticaSerializer(serializers.Serializer):
         if not (-180 <= value <= 180):
             raise serializers.ValidationError("La longitud debe estar entre -180 y 180")
         return value
+    
+class CrearCitaSerializer(serializers.Serializer):
+    id_estetica = serializers.IntegerField()
+    id_servicio = serializers.IntegerField()
+    inicio_cita = serializers.DateTimeField()
+    fin_cita = serializers.DateTimeField()
+    estado_cita = serializers.CharField(max_length=30, required=False, default='PENDIENTE')
+    foto_referencia_url = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    notas = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+
+    def validate(self, data):
+        inicio = data['inicio_cita']
+        fin = data['fin_cita']
+        if fin <= inicio:
+            raise serializers.ValidationError("fin_cita debe ser mayor que inicio_cita")
+        return data
+
+class CancelarCitaSerializer(serializers.Serializer):
+    id_cita = serializers.IntegerField()
