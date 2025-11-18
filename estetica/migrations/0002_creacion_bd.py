@@ -22,25 +22,6 @@ class Migration(migrations.Migration):
             reverse_sql="DROP TABLE IF EXISTS roles CASCADE;"
         ),
         
-        #Tabla ubicacion
-        migrations.RunSQL(
-            """
-            CREATE TABLE ubicaciones (
-                id_ubicacion SERIAL PRIMARY KEY,
-                direccion TEXT NOT NULL,
-                latitud DECIMAL(10, 8) NOT NULL,
-                longitud DECIMAL(11, 8) NOT NULL,
-                ciudad VARCHAR(100),
-                municipio VARCHAR(100),
-                departamento VARCHAR(100),
-                pais VARCHAR(100) DEFAULT 'Colombia',
-                barrio VARCHAR(100),
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-            """,
-            reverse_sql="DROP TABLE IF EXISTS ubicaciones CASCADE;"
-        ),
-
         # Tabla de usuarios
         migrations.RunSQL(
             """
@@ -70,24 +51,72 @@ class Migration(migrations.Migration):
             reverse_sql="DROP TABLE IF EXISTS duenos CASCADE;"
         ),
         
-        # Tabla estetica
         migrations.RunSQL(
             """
+            -- Tabla de estéticas
             CREATE TABLE esteticas (
                 id_estetica SERIAL PRIMARY KEY,
                 nombre VARCHAR(100) NOT NULL,
                 descripcion TEXT,
-                id_dueno INTEGER NOT NULL REFERENCES duenos(id_dueno) ON DELETE CASCADE,  
-                id_ubicacion INTEGER NOT NULL REFERENCES ubicaciones(id_ubicacion) ON DELETE CASCADE,  
+                id_dueno INTEGER NOT NULL REFERENCES duenos(id_dueno) ON DELETE CASCADE,
                 telefono VARCHAR(15), 
-                email VARCHAR(100),    
-                horario_atencion TEXT, 
-                activa BOOLEAN DEFAULT TRUE,  
+                email VARCHAR(100),
+                horario_apertura TIME,
+                horario_cierre TIME,
+                imagen_url VARCHAR(500),
+                imagen_nombre VARCHAR(255),
+                activa BOOLEAN DEFAULT TRUE,
+                fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
+            -- Tabla de ubicaciones 
+            CREATE TABLE ubicaciones_estetica (
+                id_ubicacion SERIAL PRIMARY KEY,
+                id_estetica INTEGER NOT NULL REFERENCES esteticas(id_estetica) ON DELETE CASCADE,
+                direccion TEXT NOT NULL,
+                latitud DECIMAL(10, 8) NOT NULL,
+                longitud DECIMAL(11, 8) NOT NULL,
+                ciudad VARCHAR(100) NOT NULL,
+                departamento VARCHAR(100) NOT NULL,
+                pais VARCHAR(100) DEFAULT 'Colombia',
+                barrio VARCHAR(100),
+                codigo_postal VARCHAR(20),
+                referencias TEXT,
+                es_principal BOOLEAN DEFAULT TRUE,
                 fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
-            """,
-            reverse_sql="DROP TABLE IF EXISTS esteticas CASCADE;"
-        ),
 
-        
+            -- Índices para optimizar búsquedas geográficas
+            CREATE INDEX idx_ubicaciones_coordenadas ON ubicaciones_estetica(latitud, longitud);
+            CREATE INDEX idx_ubicaciones_ciudad ON ubicaciones_estetica(ciudad);
+            CREATE INDEX idx_ubicaciones_estetica ON ubicaciones_estetica(id_estetica);
+
+            -- Asegurar que solo haya una ubicación principal por estética
+            CREATE UNIQUE INDEX idx_ubicacion_principal 
+            ON ubicaciones_estetica(id_estetica) 
+            WHERE es_principal = TRUE;
+
+            -- Función para actualizar fecha_actualizacion automáticamente
+            CREATE OR REPLACE FUNCTION actualizar_fecha_modificacion()
+            RETURNS TRIGGER AS $$
+            BEGIN
+                NEW.fecha_actualizacion = CURRENT_TIMESTAMP;
+                RETURN NEW;
+            END;
+            $$ LANGUAGE plpgsql;
+
+            -- Trigger para actualizar automáticamente
+            CREATE TRIGGER trigger_actualizar_estetica
+            BEFORE UPDATE ON esteticas
+            FOR EACH ROW
+            EXECUTE FUNCTION actualizar_fecha_modificacion();
+            """,
+            reverse_sql="""
+                DROP TRIGGER IF EXISTS trigger_actualizar_estetica ON esteticas;
+                DROP FUNCTION IF EXISTS actualizar_fecha_modificacion();
+                DROP TABLE IF EXISTS ubicaciones_estetica CASCADE;
+                DROP TABLE IF EXISTS esteticas CASCADE;
+            """
+        ),
     ]

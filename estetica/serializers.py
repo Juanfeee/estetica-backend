@@ -1,161 +1,108 @@
 from rest_framework import serializers
+from rest_framework import serializers
+from decimal import Decimal, InvalidOperation
+from datetime import time
 
-# Serializer para validar los datos de entrada al registrar un usuario
 class UsuarioSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=100)
-    password = serializers.CharField(max_length=100)
-    telefono = serializers.CharField(max_length=15, required=False, allow_blank=True)
+    password = serializers.CharField(max_length=100, write_only=True)
+    telefono = serializers.CharField(max_length=15, required=False, allow_blank=True, default='')
     genero = serializers.ChoiceField(choices=['M', 'F', 'O'])
     nombre = serializers.CharField(max_length=100)
     id_rol = serializers.IntegerField()
 
-
     def validate_id_rol(self, value):
         if value not in [1, 2, 3, 4]:  # admin, cliente, empleado, dueno
-            raise serializers.ValidationError("ID de rol no válido")
+            raise serializers.ValidationError("ID de rol no válido. Debe ser 1, 2, 3 o 4")
         return value
 
-    def validate_genero(self, value):
-        if value not in ['M', 'F', 'O']:
-            raise serializers.ValidationError("Género debe ser M, F u O")
+    def validate_telefono(self, value):
+        if value and not value.replace('+', '').replace(' ', '').isdigit():
+            raise serializers.ValidationError("El teléfono debe contener solo números y símbolos válidos")
         return value
 
-
-# Serializer para el login 
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    password = serializers.CharField()
+    password = serializers.CharField(write_only=True)
 
-
-# Serializer para registrar un dueño   
 class RegistrarDuenoSerializer(serializers.Serializer):
     id_usuario = serializers.IntegerField(min_value=1)
     
-    
+    def validate_id_usuario(self, value):
+        # Aquí podrías agregar validación para verificar que el usuario existe
+        if value <= 0:
+            raise serializers.ValidationError("ID de usuario debe ser mayor a 0")
+        return value
 
 
-# Serializer para crear una estética
-# serializers.py
-from rest_framework import serializers
-from decimal import Decimal
 
 class CrearEsteticaSerializer(serializers.Serializer):
-    nombre = serializers.CharField(
-        max_length=100, 
-        help_text="Nombre de la estética"
-    )
-    descripcion = serializers.CharField(
-        required=False, 
-        allow_blank=True, 
-        help_text="Descripción de la estética"
-    )
-    id_dueno = serializers.IntegerField(
-        min_value=1,
-        help_text="ID del dueño de la estética"
-    )
-    direccion = serializers.CharField(
-        help_text="Dirección completa de la estética"
-    )
-    latitud = serializers.DecimalField(
-        max_digits=10, 
-        decimal_places=8,
-        help_text="Latitud geográfica"
-    )
-    longitud = serializers.DecimalField(
-        max_digits=11, 
-        decimal_places=8,
-        help_text="Longitud geográfica"
-    )
-    ciudad = serializers.CharField(
-        max_length=100,
-        help_text="Ciudad donde se encuentra la estética"
-    )
-    municipio = serializers.CharField(
-        max_length=100,
-        help_text="Municipio donde se encuentra la estética"
-    )
-    departamento = serializers.CharField(
-        max_length=100,
-        help_text="Departamento donde se encuentra la estética"
-    )
-    barrio = serializers.CharField(
-        max_length=100, 
-        required=False, 
-        allow_blank=True,
-        help_text="Barrio donde se encuentra la estética"
-    )
-    telefono = serializers.CharField(
-        max_length=15, 
-        required=False, 
-        allow_blank=True,
-        help_text="Teléfono de contacto"
-    )
-    email = serializers.EmailField(
-        required=False, 
-        allow_blank=True,
-        help_text="Email de contacto"
-    )
-    horario_atencion = serializers.CharField(
-        required=False, 
-        allow_blank=True,
-        help_text="Horario de atención"
-    )
-
-    def validate_latitud(self, value):
-        """Validar que la latitud esté en rango válido"""
-        if not (-90 <= value <= 90):
-            raise serializers.ValidationError("La latitud debe estar entre -90 y 90")
-        return float(value)
-
-    def validate_longitud(self, value):
-        """Validar que la longitud esté en rango válido"""
-        if not (-180 <= value <= 180):
-            raise serializers.ValidationError("La longitud debe estar entre -180 y 180")
-        return float(value)
-
-    def validate_id_dueno(self, value):
-        """Validar que el dueño exista"""
-        from django.db import connection
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT 1 FROM duenos WHERE id_dueno = %s", [value])
-            if not cursor.fetchone():
-                raise serializers.ValidationError("El dueño especificado no existe")
-        return value
-
-    def validate_email(self, value):
-        """Validar que el email no esté en uso si se proporciona"""
-        if value:
-            from django.db import connection
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    "SELECT 1 FROM esteticas WHERE email = %s AND activa = TRUE", 
-                    [value]
-                )
-                if cursor.fetchone():
-                    raise serializers.ValidationError("El email ya está registrado para otra estética")
-        return value
     nombre = serializers.CharField(max_length=100)
-    descripcion = serializers.CharField(required=False, allow_blank=True)
-    id_dueno = serializers.IntegerField()
+    descripcion = serializers.CharField(required=False, allow_blank=True, default='')
+    telefono = serializers.CharField(max_length=15, required=False, allow_blank=True, default='')
+    email = serializers.EmailField(max_length=100, required=False, allow_blank=True, default='')
+    horario_apertura = serializers.TimeField()
+    horario_cierre = serializers.TimeField()
     direccion = serializers.CharField()
     latitud = serializers.DecimalField(max_digits=10, decimal_places=8)
     longitud = serializers.DecimalField(max_digits=11, decimal_places=8)
     ciudad = serializers.CharField(max_length=100)
-    municipio = serializers.CharField(max_length=100)
     departamento = serializers.CharField(max_length=100)
-    barrio = serializers.CharField(max_length=100, required=False, allow_blank=True)
-    telefono = serializers.CharField(max_length=15, required=False, allow_blank=True)
-    email = serializers.EmailField(required=False, allow_blank=True)
-    horario_atencion = serializers.CharField(required=False, allow_blank=True)
+    pais = serializers.CharField(max_length=100, required=False, default='Colombia')
+    barrio = serializers.CharField(max_length=100, required=False, allow_blank=True, default='')
+    codigo_postal = serializers.CharField(max_length=20, required=False, allow_blank=True, default='')
+    referencias = serializers.CharField(required=False, allow_blank=True, default='')
+    
+    # Imagen opcional para pruebas
+    imagen_principal = serializers.ImageField(
+        required=False,
+        allow_null=True,
+        help_text="Imagen principal de la estética"
+    )
 
-    def validate_latitud(self, value):
-        """Validar que la latitud esté en rango válido"""
-        if not (-90 <= value <= 90):
-            raise serializers.ValidationError("La latitud debe estar entre -90 y 90")
+    def validate(self, data):
+        if data['horario_apertura'] >= data['horario_cierre']:
+            raise serializers.ValidationError({
+                'horario_apertura': 'El horario de apertura debe ser antes del horario de cierre'
+            })
+        
+        latitud = float(data['latitud'])
+        longitud = float(data['longitud'])
+        
+        if not (-90 <= latitud <= 90):
+            raise serializers.ValidationError({
+                'latitud': 'La latitud debe estar entre -90 y 90 grados'
+            })
+        
+        if not (-180 <= longitud <= 180):
+            raise serializers.ValidationError({
+                'longitud': 'La longitud debe estar entre -180 y 180 grados'
+            })
+        
+        telefono = data.get('telefono', '')
+        if telefono and not telefono.replace('+', '').replace(' ', '').isdigit():
+            raise serializers.ValidationError({
+                'telefono': 'El teléfono debe contener solo números y símbolos válidos'
+            })
+        
+        return data
+    
+class ServicioSerializer(serializers.Serializer):
+    id_servicio = serializers.IntegerField(read_only=True)
+    id_estetica = serializers.IntegerField(required=True)
+    nombre = serializers.CharField(max_length=100)
+    duracion = serializers.IntegerField(min_value=1, help_text="Duración en minutos")
+    precio = serializers.DecimalField(max_digits=10, decimal_places=2)
+    foto = serializers.ImageField(required=False, allow_null=True)  # Cambiado a ImageField
+    descripcion = serializers.CharField(required=False, allow_blank=True, default='')
+    estado_servicio = serializers.BooleanField(default=True)
+
+    def validate_precio(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("El precio debe ser mayor a 0")
         return value
 
-    def validate_longitud(self, value):
-        """Validar que la longitud esté en rango válido"""
-        if not (-180 <= value <= 180):
-            raise serializers.ValidationError("La longitud debe estar entre -180 y 180")
+    def validate_duracion(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("La duración debe ser mayor a 0 minutos")
         return value
